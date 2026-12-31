@@ -47,8 +47,8 @@ canvas {
     justify-content: center;
     align-items: center;
     padding: 1rem;
-    background: rgba(15, 12, 10, 0.58);
-    backdrop-filter: blur(4px);
+    background: rgba(15, 12, 10, 0.32);
+    backdrop-filter: blur(1.5px);
     color: var(--text-light);
     text-align: center;
     z-index: 100;
