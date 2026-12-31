@@ -461,10 +461,13 @@ export function createFireworksMode(deps) {
         rEar.position.x = 0.58;
         headGroup.add(lEar, rEar);
 
-        // Photo face disc mapped cleanly on the front of the head
-        const facePlate = new THREE.Mesh(new THREE.CircleGeometry(0.56, 28), faceMat);
-        facePlate.scale.set(0.94, 1.1, 1);
-        facePlate.position.set(0, 0.0, 0.56);
+        // Photo face disc mapped cleanly on the front of the head (clearly in front of skull!)
+        const facePlate = new THREE.Mesh(
+            new THREE.CircleGeometry(0.57, 32),
+            new THREE.MeshBasicMaterial({ map: faceTex })
+        );
+        facePlate.scale.set(0.95, 1.1, 1);
+        facePlate.position.set(0, 0.0, 0.625);
         headGroup.add(facePlate);
 
         hero.add(headGroup);
@@ -503,25 +506,31 @@ export function createFireworksMode(deps) {
         }
     }
 
-    function spawnFireworkExplosion(pos, colorHex, count = 34, power = 7.5) {
-        const geo = new THREE.SphereGeometry(0.13, 6, 6);
+    function spawnFireworkExplosion(pos, colorHex, count = 42, power = 8.2) {
+        const geo = new THREE.SphereGeometry(0.2, 6, 6);
         const burstColor = colorHex || fireworkColors[Math.floor(Math.random() * fireworkColors.length)];
         for (let i = 0; i < count; i++) {
             const c = i % 3 === 0 ? 0xffffff : burstColor;
-            const mat = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 1 });
+            const mat = new THREE.MeshBasicMaterial({
+                color: c,
+                transparent: true,
+                opacity: 1,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
             const mesh = new THREE.Mesh(geo, mat);
             mesh.position.copy(pos);
             const theta = Math.random() * Math.PI * 2;
             const phi = Math.random() * Math.PI;
-            const spd = (0.45 + Math.random() * 0.85) * power;
+            const spd = (0.45 + Math.random() * 0.9) * power;
             group.add(mesh);
             sparks.push({
                 mesh,
                 vx: Math.sin(phi) * Math.cos(theta) * spd,
-                vy: Math.cos(phi) * spd + 1.2,
-                vz: Math.sin(phi) * Math.sin(theta) * spd * 0.5,
-                life: 0.75 + Math.random() * 0.55,
-                maxLife: 1.3
+                vy: Math.cos(phi) * spd + 1.4,
+                vz: Math.sin(phi) * Math.sin(theta) * spd * 0.45,
+                life: 0.85 + Math.random() * 0.55,
+                maxLife: 1.4
             });
         }
     }
@@ -529,23 +538,22 @@ export function createFireworksMode(deps) {
     function spawnTarget(rowIdx) {
         const targetGroup = new THREE.Group();
         const disc = new THREE.Mesh(
-            new THREE.CylinderGeometry(1.15, 1.15, 0.16, 28),
-            new THREE.MeshStandardMaterial({ map: curryTex, roughness: 0.45, metalness: 0.1 })
+            new THREE.CylinderGeometry(1.18, 1.18, 0.14, 32),
+            new THREE.MeshStandardMaterial({ color: 0xffe8c2, roughness: 0.4, metalness: 0.15 })
         );
         disc.rotation.x = Math.PI / 2;
-        disc.rotation.z = Math.PI / 2;
         // Map curry texture cleanly on the front face
         const face = new THREE.Mesh(
-            new THREE.CircleGeometry(1.16, 28),
+            new THREE.CircleGeometry(1.17, 32),
             new THREE.MeshBasicMaterial({ map: curryTex })
         );
-        face.position.z = 0.09;
+        face.position.z = 0.085;
         targetGroup.add(disc, face);
 
-        const rows = [6.6, 8.5, 10.4, 12.2];
+        const rows = [5.6, 7.2, 8.8, 10.2];
         const y = rows[rowIdx % rows.length];
         const dir = Math.random() < 0.5 ? 1 : -1;
-        const startX = -dir * (11.5 + Math.random() * 4);
+        const startX = -dir * (11.5 + Math.random() * 3.5);
         targetGroup.position.set(startX, y, 1.2);
         group.add(targetGroup);
 
@@ -554,7 +562,7 @@ export function createFireworksMode(deps) {
             rowIdx,
             dir,
             baseY: y,
-            speed: 3.4 + (rowIdx % 3) * 1.15 + Math.random() * 1.4,
+            speed: 3.2 + (rowIdx % 3) * 1.1 + Math.random() * 1.2,
             phase: Math.random() * Math.PI * 2
         });
     }
@@ -728,8 +736,9 @@ export function createFireworksMode(deps) {
                 continue;
             }
 
-            if (r.life <= 0 || r.mesh.position.y > 16.5) {
-                spawnFireworkExplosion(r.mesh.position.clone(), null, 20, 5.2);
+            if (r.life <= 0 || r.mesh.position.y > 11.4) {
+                spawnFireworkExplosion(r.mesh.position.clone(), null, 34, 7.2);
+                playFireworkBoom(false);
                 group.remove(r.mesh);
                 rockets.splice(i, 1);
             }
@@ -739,10 +748,10 @@ export function createFireworksMode(deps) {
         if (celebrating) {
             finaleTimer -= delta;
             if (finaleTimer <= 0) {
-                finaleTimer = 0.42;
-                const fx = (Math.random() - 0.5) * 18;
-                const fy = 7.5 + Math.random() * 6.5;
-                spawnFireworkExplosion(new THREE.Vector3(fx, fy, -1 + Math.random() * 2), null, 42, 9.5);
+                finaleTimer = 0.36;
+                const fx = (Math.random() - 0.5) * 16;
+                const fy = 5.5 + Math.random() * 5.2;
+                spawnFireworkExplosion(new THREE.Vector3(fx, fy, -1 + Math.random() * 2), null, 48, 9.5);
                 playFireworkBoom(true);
             }
         }

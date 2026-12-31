@@ -1654,8 +1654,8 @@ function startGame() {
     } else if (selectedMode === 'fireworks') {
         clearDynamicEntities();
         gardenGroup.visible = false;
-        entities.leo.visible = false;
         if (runnerMode) runnerMode.stop();
+        entities.leo.visible = false;
         mobileControls.classList.add('hidden');
         staminaWrapper.classList.add('hidden');
         if (fireworksMode) fireworksMode.start();
