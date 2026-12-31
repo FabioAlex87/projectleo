@@ -1953,6 +1953,30 @@ runBtn.addEventListener('pointerup', stopMobileRun);
 runBtn.addEventListener('pointercancel', stopMobileRun);
 runBtn.addEventListener('pointerleave', stopMobileRun);
 
+// --- Splash Screen ---
+const splashScreen = document.getElementById('splash-screen');
+let splashDismissed = false;
+
+function dismissSplash() {
+    if (splashDismissed || !splashScreen) return;
+    splashDismissed = true;
+    splashScreen.classList.add('fade-out');
+    setTimeout(() => {
+        splashScreen.classList.add('hidden');
+    }, 620);
+}
+
+if (splashScreen) {
+    setTimeout(dismissSplash, 2400);
+    splashScreen.addEventListener('click', dismissSplash);
+    splashScreen.addEventListener('keydown', (e) => {
+        if (e.code === 'Enter' || e.code === 'Space') {
+            e.preventDefault();
+            dismissSplash();
+        }
+    });
+}
+
 // --- Initialization ---
 createEnvironment();
 entities.leo = createLeo();
