@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leo e as Bolachas Perdidas</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="game-canvas"></canvas>
+
+        <!-- HUD -->
+        <div id="hud" class="hidden">
+            <div class="hud-group">
+                <div id="score-info">Pontos: 0</div>
+                <div id="bones-info">Ossos: 0/15</div>
+                <div id="timer-info">Tempo: 90s</div>
+            </div>
+            <div class="hud-group" style="align-items: center;">
+                <div class="hearts" id="lives-display">♥♥♥</div>
+                <div id="combo-display">Combo: x1</div>
+            </div>
+            <div class="hud-group">
+                <div class="stamina-bar-container">
+                    <div id="stamina-fill"></div>
+                </div>
+                <button id="btn-mute" style="pointer-events: auto;">Som: ON</button>
+            </div>
+        </div>
+
+        <!-- Overlays -->
+        <div id="overlay-menu" class="overlay">
+            <div class="menu-card">
+                <h1>Leo e as Bolachas Perdidas</h1>
+                <p>Ajuda o Leo a encontrar 15 ossos num jardim ao fim da tarde antes que o tempo acabe!</p>
+                <p><b>Controlos:</b><br>WASD/Setas - Mover<br>Shift - Correr<br>Espaço - Pausar<br>R - Reiniciar</p>
+                <button id="btn-start" class="btn">Começar</button>
+            </div>
+        </div>
+
+        <div id="overlay-paused" class="overlay hidden">
+            <h1>Pausado</h1>
+            <button id="btn-resume" class="btn">Continuar</button>
+            <button id="btn-restart" class="btn">Reiniciar</button>
+        </div>
+
+        <div id="overlay-result" class="overlay hidden">
+            <h1 id="result-title">Fim de Jogo</h1>
+            <div class="menu-card">
+                <p id="result-score"></p>
+                <p id="result-bones"></p>
+                <p id="result-time"></p>
+                <p id="best-score"></p>
+                <button id="btn-retry" class="btn">Jogar outra vez</button>
+            </div>
+        </div>
+
+        <!-- Mobile Controls -->
+        <div id="mobile-controls">
+            <div id="joystick">Joystick</div>
+            <div id="run-btn">CORRER</div>
+        </div>
+    </div>
+
+    <script type="module" src="game.js"></script>
+</body>
+</html>
