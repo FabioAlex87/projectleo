@@ -2,8 +2,9 @@
 <html lang="pt">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Leo e as Bolachas Perdidas</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e67e22'/%3E%3Cpath d='M20 26a6 6 0 1 1 6-6h12a6 6 0 1 1 6 6v12a6 6 0 1 1-6 6H26a6 6 0 1 1-6-6z' fill='%23fff6e5'/%3E%3Crect x='20' y='26' width='24' height='12' fill='%23fff6e5'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="style.css">
     <script type="importmap">
         {
@@ -19,54 +20,81 @@
 
         <!-- HUD -->
         <div id="hud" class="hidden">
-            <div class="hud-group">
-                <div id="score-info">Pontos: 0</div>
-                <div id="bones-info">Ossos: 0/15</div>
-                <div id="timer-info">Tempo: 90s</div>
+            <div class="hud-group hud-left">
+                <div class="hud-pill" id="score-info">Pontos: 0</div>
+                <div class="hud-pill" id="bones-info">Ossos: 0/15</div>
+                <div class="hud-pill" id="timer-info">Tempo: 90s</div>
             </div>
-            <div class="hud-group" style="align-items: center;">
-                <div class="hearts" id="lives-display">♥♥♥</div>
-                <div id="combo-display">Combo: x1</div>
+            <div class="hud-group hud-center">
+                <div class="hud-pill hearts" id="lives-display" aria-label="Vidas">♥♥♥</div>
+                <div class="hud-pill combo-badge" id="combo-display">Combo: x1</div>
             </div>
-            <div class="hud-group">
-                <div class="stamina-bar-container">
-                    <div id="stamina-fill"></div>
+            <div class="hud-group hud-right">
+                <div class="stamina-wrapper">
+                    <span class="stamina-label">Energia</span>
+                    <div class="stamina-bar-container">
+                        <div id="stamina-fill"></div>
+                    </div>
                 </div>
-                <button id="btn-mute" style="pointer-events: auto;">Som: ON</button>
+                <div class="hud-actions">
+                    <button id="btn-mute" class="hud-btn" type="button">Som: ON</button>
+                    <button id="btn-pause" class="hud-btn" type="button">Pausa</button>
+                </div>
             </div>
         </div>
+
+        <!-- Floating Status Message -->
+        <div id="toast-message" class="toast hidden"></div>
 
         <!-- Overlays -->
         <div id="overlay-menu" class="overlay">
             <div class="menu-card">
                 <h1>Leo e as Bolachas Perdidas</h1>
-                <p>Ajuda o Leo a encontrar 15 ossos num jardim ao fim da tarde antes que o tempo acabe!</p>
-                <p><b>Controlos:</b><br>WASD/Setas - Mover<br>Shift - Correr<br>Espaço - Pausar<br>R - Reiniciar</p>
-                <button id="btn-start" class="btn">Começar</button>
+                <p class="subtitle">Ajuda o Leo a encontrar 15 ossos num jardim ao fim da tarde antes que o tempo acabe! Cuidado com os robôs patrulha.</p>
+                <div class="controls-box">
+                    <p><strong>Controlos:</strong></p>
+                    <ul>
+                        <li><kbd>WASD</kbd> / <kbd>Setas</kbd> — Mover</li>
+                        <li><kbd>Shift</kbd> — Correr</li>
+                        <li><kbd>Espaço</kbd> — Pausar / Continuar</li>
+                        <li><kbd>R</kbd> — Reiniciar</li>
+                    </ul>
+                </div>
+                <p id="menu-best-score" class="best-score-line"></p>
+                <button id="btn-start" class="btn" type="button">Começar</button>
             </div>
         </div>
 
         <div id="overlay-paused" class="overlay hidden">
-            <h1>Pausado</h1>
-            <button id="btn-resume" class="btn">Continuar</button>
-            <button id="btn-restart" class="btn">Reiniciar</button>
+            <div class="menu-card">
+                <h1>Pausado</h1>
+                <div class="btn-row">
+                    <button id="btn-resume" class="btn" type="button">Continuar</button>
+                    <button id="btn-restart" class="btn btn-secondary" type="button">Reiniciar</button>
+                </div>
+            </div>
         </div>
 
         <div id="overlay-result" class="overlay hidden">
-            <h1 id="result-title">Fim de Jogo</h1>
             <div class="menu-card">
-                <p id="result-score"></p>
-                <p id="result-bones"></p>
-                <p id="result-time"></p>
-                <p id="best-score"></p>
-                <button id="btn-retry" class="btn">Jogar outra vez</button>
+                <h1 id="result-title">Fim de Jogo</h1>
+                <p id="result-subtitle" class="subtitle"></p>
+                <div class="result-stats">
+                    <p id="result-score"></p>
+                    <p id="result-bones"></p>
+                    <p id="result-time"></p>
+                    <p id="best-score" class="best-score-line"></p>
+                </div>
+                <button id="btn-retry" class="btn" type="button">Jogar outra vez</button>
             </div>
         </div>
 
         <!-- Mobile Controls -->
-        <div id="mobile-controls">
-            <div id="joystick">Joystick</div>
-            <div id="run-btn">CORRER</div>
+        <div id="mobile-controls" class="hidden">
+            <div id="joystick" aria-label="Joystick">
+                <div id="joystick-knob"></div>
+            </div>
+            <button id="run-btn" type="button" aria-label="Correr">CORRER</button>
         </div>
     </div>
 
