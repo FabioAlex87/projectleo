@@ -167,6 +167,38 @@ h1 {
     width: 100%;
 }
 
+.mode-selector {
+    display: flex;
+    gap: 0.65rem;
+    justify-content: center;
+    margin: 0.5rem 0 1.15rem;
+}
+
+.mode-btn {
+    flex: 1;
+    padding: 0.68rem 1rem;
+    border-radius: 0.7rem;
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    background: rgba(0, 0, 0, 0.28);
+    color: #ecf0f1;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.mode-btn:hover {
+    border-color: var(--primary-hover);
+    background: rgba(230, 126, 34, 0.2);
+}
+
+.mode-btn.active {
+    background: var(--primary);
+    border-color: #fff;
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(230, 126, 34, 0.45);
+}
+
 .controls-box {
     background: rgba(0, 0, 0, 0.28);
     border-radius: 0.75rem;

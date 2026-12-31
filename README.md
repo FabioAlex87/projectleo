@@ -1,26 +1,29 @@
 # Leo e as Bolachas Perdidas
 
-Pequeno jogo 3D feito com [Three.js](https://threejs.org/) onde ajudas o Leo a recolher **15 ossos** num jardim ao fim da tarde antes que o tempo acabe, desviando-se dos robôs patrulha.
+Pequeno jogo 3D feito com [Three.js](https://threejs.org/) com dois modos de jogo:
 
-## Como jogar
+## Modos de Jogo
 
+### 🌿 Jardim (Clássico)
+Ajuda o Leo a recolher **15 ossos** num jardim ao fim da tarde antes que o tempo acabe, desviando-se dos robôs patrulha.
 - **WASD / Setas**: Mover o Leo
 - **Shift**: Correr (consome energia)
-- **Espaço**: Pausar / Continuar
+- **Espaço / P**: Pausar / Continuar
 - **R**: Reiniciar
-- **Telemóvel**: Joystick virtual no canto esquerdo e botão **CORRER** no direito
+- **Telemóvel**: Joystick virtual e botão **CORRER**
 
-### Mecânicas
-
-- **Combo**: Apanhar ossos em menos de 4 segundos aumenta o multiplicador até **x4**.
-- **Osso dourado**: Aparece a cada 20 segundos durante 8 segundos, dando pontos extra e **+5 segundos**.
-- **Robôs patrulha**: Um começa ativo e um segundo entra ao apanhar **8 ossos**. A velocidade aumenta progressivamente.
-- **Recorde**: A melhor pontuação fica guardada em `localStorage`.
-- **Som**: Efeitos sonoros gerados via Web Audio API com botão de silêncio no HUD.
+### 🚆 Comboio (estilo Subway Surfers)
+Corre pelos carris ao pôr do sol! Desvia-te de comboios em movimento, sobe pelas rampas para correr em cima das carruagens, salta barreiras baixas e baixa-te sob barreiras aéreas.
+- **A / D** ou **← / →**: Mudar de linha
+- **W / ↑ / Espaço**: Saltar
+- **S / ↓**: Baixar / Descer rápido
+- **P / Esc**: Pausar
+- **R**: Reiniciar
+- **Telemóvel**: Desliza (*swipe*) para a esquerda, direita, cima ou baixo
 
 ## Executar localmente
 
-Como o projeto usa ES Modules (`importmap`), basta servir a pasta com um servidor HTTP local:
+Como o projeto usa ES Modules (`importmap`), serve a pasta com um servidor HTTP local:
 
 ```bash
 python3 -m http.server 8000

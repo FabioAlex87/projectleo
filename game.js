@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createRunnerMode, loadRunnerBestScore, saveRunnerBestScore } from './runner.js';
 
 const CONFIG = {
     arena: { width: 60, depth: 42, margin: 1.4 },
@@ -44,6 +45,7 @@ const timerInfo = document.getElementById('timer-info');
 const livesDisplay = document.getElementById('lives-display');
 const comboDisplay = document.getElementById('combo-display');
 const staminaFill = document.getElementById('stamina-fill');
+const staminaWrapper = document.querySelector('.stamina-wrapper');
 const toastEl = document.getElementById('toast-message');
 const mobileControls = document.getElementById('mobile-controls');
 
@@ -57,11 +59,17 @@ const resultBones = document.getElementById('result-bones');
 const resultTime = document.getElementById('result-time');
 const bestScoreEl = document.getElementById('best-score');
 const menuBestScoreEl = document.getElementById('menu-best-score');
+const menuSubtitleEl = document.getElementById('menu-subtitle');
+const menuControlsListEl = document.getElementById('menu-controls-list');
+const modeGardenBtn = document.getElementById('mode-garden');
+const modeRunnerBtn = document.getElementById('mode-runner');
 
 const btnStart = document.getElementById('btn-start');
 const btnResume = document.getElementById('btn-resume');
 const btnRestart = document.getElementById('btn-restart');
 const btnRetry = document.getElementById('btn-retry');
+const btnMenuPause = document.getElementById('btn-menu-pause');
+const btnMenuResult = document.getElementById('btn-menu-result');
 const btnMute = document.getElementById('btn-mute');
 const btnPause = document.getElementById('btn-pause');
 const joystickEl = document.getElementById('joystick');
@@ -70,6 +78,9 @@ const runBtn = document.getElementById('run-btn');
 
 // --- Game State ---
 let gameState = 'menu'; // 'menu' | 'playing' | 'paused' | 'victory' | 'defeat'
+let selectedMode = 'garden'; // 'garden' | 'runner'
+let runnerMode = null;
+const gardenGroup = new THREE.Group();
 let score = 0;
 let bonesCollected = 0;
 let timeLeft = CONFIG.initialTime;
@@ -575,6 +586,8 @@ const leoCreamTex = createLeoFurTexture();
 const leoPatchTex = createLeoPatchTexture();
 
 // --- Entities ---
+scene.add(gardenGroup);
+
 const entities = {
     leo: null,
     robots: [],
@@ -1020,7 +1033,7 @@ function createEnvironment() {
     );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
-    scene.add(ground);
+    gardenGroup.add(ground);
 
     // Distant rolling hills silhouette around the garden
     const hillMat = new THREE.MeshStandardMaterial({ color: 0x3b5c2d, roughness: 1.0 });
@@ -1032,7 +1045,7 @@ function createEnvironment() {
         const hill = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 12), hillMat);
         hill.scale.set(1.2, h / r, 1.0);
         hill.position.set(hx, -h * 0.25, hz);
-        scene.add(hill);
+        gardenGroup.add(hill);
     });
 
     // Instanced 3D swaying grass tufts across the yard
@@ -1058,7 +1071,7 @@ function createEnvironment() {
         grassBlades.setMatrixAt(i, dummy.matrix);
     }
     grassBlades.instanceMatrix.needsUpdate = true;
-    scene.add(grassBlades);
+    gardenGroup.add(grassBlades);
 
     // Wooden fence around playable perimeter
     const fenceMat = new THREE.MeshStandardMaterial({ map: fenceWoodTex, roughness: 0.88 });
@@ -1071,7 +1084,7 @@ function createEnvironment() {
         rail.position.set(x, y, z);
         rail.castShadow = true;
         rail.receiveShadow = true;
-        scene.add(rail);
+        gardenGroup.add(rail);
     };
 
     addFenceRail(CONFIG.arena.width + 0.6, 0.22, 0.18, 0, 1.18, -halfD);
@@ -1092,7 +1105,7 @@ function createEnvironment() {
         p.receiveShadow = true;
         const c = new THREE.Mesh(capGeo, capMat);
         c.position.set(x, 1.68, z);
-        scene.add(p, c);
+        gardenGroup.add(p, c);
     };
     for (let x = -halfW; x <= halfW; x += 6) {
         addPost(x, -halfD);
@@ -1187,7 +1200,7 @@ function createEnvironment() {
     house.add(chimney);
 
     house.position.set(houseX, 0, houseZ);
-    scene.add(house);
+    gardenGroup.add(house);
     entities.obstacles.push({ mesh: house, x: houseX, z: houseZ, radius: 5.0 });
 
     // Natural limestone stepping stones from porch
@@ -1197,7 +1210,7 @@ function createEnvironment() {
         stone.scale.set(1.0 + (i % 2) * 0.12, 1, 0.85);
         stone.position.set(houseX + i * 0.95, 0.04, houseZ + 4.8 + i * 1.45);
         stone.receiveShadow = true;
-        scene.add(stone);
+        gardenGroup.add(stone);
     }
 
     // Wooden garden bench near the path (decorative, subtle obstacle)
@@ -1218,7 +1231,7 @@ function createEnvironment() {
     bench.add(benchSeat, benchBack);
     bench.position.set(-12, 0, 5.5);
     bench.rotation.y = 0.45;
-    scene.add(bench);
+    gardenGroup.add(bench);
     entities.obstacles.push({ mesh: bench, x: -12, z: 5.5, radius: 1.45 });
 
     // Multi-layered realistic trees with bark texture & clustered leaf canopies
@@ -1272,7 +1285,7 @@ function createEnvironment() {
         tree.position.set(tx, 0, tz);
         tree.scale.setScalar(scale);
         tree.rotation.y = idx * 1.1;
-        scene.add(tree);
+        gardenGroup.add(tree);
         entities.obstacles.push({ mesh: tree, x: tx, z: tz, radius: 1.25 * scale });
     });
 
@@ -1294,7 +1307,7 @@ function createEnvironment() {
         bush.add(b1, b2);
         bush.position.set(bx, 0, bz);
         bush.rotation.y = i * 0.9;
-        scene.add(bush);
+        gardenGroup.add(bush);
     });
 
     // Multi-petal wildflowers scattered softly
@@ -1314,7 +1327,7 @@ function createEnvironment() {
         head.position.y = 0.25;
         fGroup.add(stem, head);
         fGroup.position.set(fx, 0, fz);
-        scene.add(fGroup);
+        gardenGroup.add(fGroup);
     }
 }
 
@@ -1328,14 +1341,14 @@ function updateChimneySmoke(delta) {
             new THREE.MeshBasicMaterial({ color: 0xf0e8df, transparent: true, opacity: 0.35 })
         );
         puff.position.set(-18.2, 9.0, -13.0);
-        scene.add(puff);
+        gardenGroup.add(puff);
         smokePuffs.push({ mesh: puff, life: 3.4, maxLife: 3.4, drift: (Math.random() - 0.5) * 0.4 });
     }
     for (let i = smokePuffs.length - 1; i >= 0; i--) {
         const p = smokePuffs[i];
         p.life -= delta;
         if (p.life <= 0) {
-            scene.remove(p.mesh);
+            gardenGroup.remove(p.mesh);
             p.mesh.geometry.dispose();
             p.mesh.material.dispose();
             smokePuffs.splice(i, 1);
@@ -1554,16 +1567,89 @@ function resetGame() {
     updateHUD();
 }
 
+function selectMode(mode) {
+    selectedMode = mode === 'runner' ? 'runner' : 'garden';
+    modeGardenBtn.classList.toggle('active', selectedMode === 'garden');
+    modeRunnerBtn.classList.toggle('active', selectedMode === 'runner');
+
+    if (selectedMode === 'runner') {
+        menuSubtitleEl.textContent = 'Corre pelos carris ao pôr do sol! Salta por cima de carruagens em movimento, desvia-te dos comboios e apanha ossos!';
+        menuControlsListEl.innerHTML = [
+            '<li><kbd>A</kbd>/<kbd>D</kbd> ou <kbd>←</kbd>/<kbd>→</kbd> — Mudar de linha</li>',
+            '<li><kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Espaço</kbd> — Saltar (sobe às carruagens!)</li>',
+            '<li><kbd>S</kbd>/<kbd>↓</kbd> — Baixar / Descer rápido</li>',
+            '<li><strong>Telemóvel</strong> — Desliza (swipe) em qualquer direção</li>'
+        ].join('');
+    } else {
+        menuSubtitleEl.textContent = 'Ajuda o Leo a encontrar 15 ossos num jardim ao fim da tarde antes que o tempo acabe! Cuidado com os robôs patrulha.';
+        menuControlsListEl.innerHTML = [
+            '<li><kbd>WASD</kbd> / <kbd>Setas</kbd> — Mover</li>',
+            '<li><kbd>Shift</kbd> — Correr</li>',
+            '<li><kbd>Espaço</kbd> — Pausar / Continuar</li>',
+            '<li><kbd>R</kbd> — Reiniciar</li>'
+        ].join('');
+    }
+    updateMenuBestScore();
+}
+
+function updateRunnerHUD(state) {
+    scoreInfo.textContent = `Pontos: ${state.score}`;
+    bonesInfo.textContent = `Ossos: ${state.bonesCollected}`;
+    timerInfo.textContent = `Distância: ${Math.floor(state.distance)}m`;
+    timerInfo.classList.remove('warning');
+
+    const filledHearts = '♥'.repeat(Math.max(0, state.lives));
+    const emptyHearts = '♡'.repeat(Math.max(0, 3 - Math.max(0, state.lives)));
+    livesDisplay.textContent = filledHearts + emptyHearts;
+
+    comboDisplay.textContent = `Combo: x${state.combo}`;
+    comboDisplay.classList.toggle('active', state.combo > 1);
+}
+
 function startGame() {
     ensureAudio();
-    resetGame();
-    gameState = 'playing';
     overlayMenu.classList.add('hidden');
     overlayPaused.classList.add('hidden');
     overlayResult.classList.add('hidden');
+    toastEl.classList.add('hidden');
     hud.classList.remove('hidden');
-    mobileControls.classList.remove('hidden');
+
+    if (selectedMode === 'runner') {
+        clearDynamicEntities();
+        gardenGroup.visible = false;
+        mobileControls.classList.add('hidden');
+        staminaWrapper.classList.add('hidden');
+        if (runnerMode) runnerMode.start();
+    } else {
+        if (runnerMode) runnerMode.stop();
+        gardenGroup.visible = true;
+        staminaWrapper.classList.remove('hidden');
+        resetGame();
+        mobileControls.classList.remove('hidden');
+    }
+
+    gameState = 'playing';
     clock.getDelta();
+}
+
+function returnToMenu() {
+    gameState = 'menu';
+    if (runnerMode) runnerMode.stop();
+    clearDynamicEntities();
+    gardenGroup.visible = true;
+    staminaWrapper.classList.remove('hidden');
+    hud.classList.add('hidden');
+    mobileControls.classList.add('hidden');
+    overlayPaused.classList.add('hidden');
+    overlayResult.classList.add('hidden');
+    toastEl.classList.add('hidden');
+    entities.leo.position.set(0, 0, 5);
+    entities.leo.rotation.set(0, 0.25, 0);
+    entities.leo.scale.set(1, 1, 1);
+    entities.leo.visible = true;
+    setLeoFlash(false);
+    overlayMenu.classList.remove('hidden');
+    updateMenuBestScore();
 }
 
 function togglePause() {
@@ -1575,6 +1661,29 @@ function togglePause() {
         overlayPaused.classList.add('hidden');
         clock.getDelta();
     }
+}
+
+function endRunnerGame(state) {
+    gameState = 'defeat';
+    overlayPaused.classList.add('hidden');
+    toastEl.classList.add('hidden');
+    entities.leo.visible = true;
+    setLeoFlash(false);
+
+    const prevBest = loadRunnerBestScore();
+    const isNewRecord = state.score > prevBest;
+    const best = isNewRecord ? state.score : prevBest;
+    if (isNewRecord) saveRunnerBestScore(best);
+
+    resultTitle.textContent = 'Fim de Corrida!';
+    resultSubtitle.textContent = `O Leo percorreu ${Math.floor(state.distance)} metros pelos carris!`;
+    resultScore.textContent = `Pontos: ${state.score}`;
+    resultBones.textContent = `Ossos apanhados: ${state.bonesCollected}`;
+    resultTime.textContent = `Distância: ${Math.floor(state.distance)}m`;
+    bestScoreEl.textContent = isNewRecord ? `Novo recorde: ${best}!` : `Melhor pontuação: ${best}`;
+
+    overlayResult.classList.remove('hidden');
+    updateMenuBestScore();
 }
 
 function endGame(victory) {
@@ -1865,7 +1974,11 @@ btnStart.addEventListener('click', startGame);
 btnResume.addEventListener('click', togglePause);
 btnRestart.addEventListener('click', startGame);
 btnRetry.addEventListener('click', startGame);
+btnMenuPause.addEventListener('click', returnToMenu);
+btnMenuResult.addEventListener('click', returnToMenu);
 btnPause.addEventListener('click', togglePause);
+modeGardenBtn.addEventListener('click', () => selectMode('garden'));
+modeRunnerBtn.addEventListener('click', () => selectMode('runner'));
 
 btnMute.addEventListener('click', () => {
     isMuted = !isMuted;
@@ -1879,7 +1992,18 @@ window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
 
     if (e.repeat) return;
-    if (e.code === 'Space' && (gameState === 'playing' || gameState === 'paused')) {
+
+    if (gameState === 'playing' && selectedMode === 'runner' && runnerMode) {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') runnerMode.moveLeft();
+        else if (e.code === 'ArrowRight' || e.code === 'KeyD') runnerMode.moveRight();
+        else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') runnerMode.jump();
+        else if (e.code === 'ArrowDown' || e.code === 'KeyS') runnerMode.slide();
+        else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+        else if (e.code === 'KeyR') startGame();
+        return;
+    }
+
+    if ((e.code === 'Space' || e.code === 'KeyP' || e.code === 'Escape') && (gameState === 'playing' || gameState === 'paused')) {
         togglePause();
     } else if (e.code === 'KeyR' && gameState !== 'menu') {
         startGame();
@@ -1887,6 +2011,38 @@ window.addEventListener('keydown', (e) => {
         startGame();
     }
 });
+
+// Touch swipe gestures for Runner mode (Subway Surfers feel on Android/iOS!)
+let touchStartX = 0;
+let touchStartY = 0;
+let touchTracking = false;
+
+window.addEventListener('touchstart', (e) => {
+    if (gameState !== 'playing' || selectedMode !== 'runner') return;
+    if (e.target.closest('button')) return;
+    const t = e.touches[0];
+    touchStartX = t.clientX;
+    touchStartY = t.clientY;
+    touchTracking = true;
+}, { passive: true });
+
+window.addEventListener('touchend', (e) => {
+    if (!touchTracking || gameState !== 'playing' || selectedMode !== 'runner' || !runnerMode) return;
+    touchTracking = false;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
+    const threshold = 28;
+    if (Math.hypot(dx, dy) < threshold) return;
+
+    if (Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) runnerMode.moveLeft();
+        else runnerMode.moveRight();
+    } else {
+        if (dy < 0) runnerMode.jump();
+        else runnerMode.slide();
+    }
+}, { passive: true });
 
 window.addEventListener('keyup', (e) => {
     keys[e.code] = false;
@@ -1981,6 +2137,18 @@ if (splashScreen) {
 createEnvironment();
 entities.leo = createLeo();
 entities.leo.rotation.y = 0.25;
+runnerMode = createRunnerMode({
+    THREE,
+    scene,
+    camera,
+    leo: entities.leo,
+    createBoneMesh,
+    spawnParticleBurst,
+    playPickupSound,
+    playHitSound,
+    playDefeatSound,
+    showToast
+});
 updateMenuBestScore();
 
 // --- Main Loop ---
@@ -1988,16 +2156,28 @@ function animate() {
     requestAnimationFrame(animate);
     const delta = Math.min(clock.getDelta(), 0.05);
 
-    updateChimneySmoke(delta);
+    if (gardenGroup.visible) {
+        updateChimneySmoke(delta);
+    }
+
+    if (toastTimer > 0) {
+        toastTimer -= delta;
+        if (toastTimer <= 0) toastEl.classList.add('hidden');
+    }
 
     if (gameState === 'playing') {
-        timeLeft -= delta;
-
-        if (toastTimer > 0) {
-            toastTimer -= delta;
-            if (toastTimer <= 0) toastEl.classList.add('hidden');
+        if (selectedMode === 'runner') {
+            const state = runnerMode.update(delta);
+            updateParticles(delta);
+            updateRunnerHUD(state);
+            if (!state.alive) {
+                endRunnerGame(state);
+            }
+            renderer.render(scene, camera);
+            return;
         }
 
+        timeLeft -= delta;
         updateLeo(delta);
         updateRobots(delta);
         updateBonesAndCollisions(delta);
@@ -2016,7 +2196,9 @@ function animate() {
         entities.leo.userData.bodyGroup.position.y = 0.86 + Math.sin(t * 0.003) * 0.015;
     }
 
-    updateCamera(delta);
+    if (selectedMode === 'garden' || gameState === 'menu') {
+        updateCamera(delta);
+    }
     renderer.render(scene, camera);
 }
 

@@ -60,10 +60,14 @@
         <div id="overlay-menu" class="overlay">
             <div class="menu-card">
                 <h1>Leo e as Bolachas Perdidas</h1>
-                <p class="subtitle">Ajuda o Leo a encontrar 15 ossos num jardim ao fim da tarde antes que o tempo acabe! Cuidado com os robôs patrulha.</p>
+                <div class="mode-selector" role="tablist" aria-label="Modo de jogo">
+                    <button id="mode-garden" class="mode-btn active" type="button" data-mode="garden">🌿 Jardim</button>
+                    <button id="mode-runner" class="mode-btn" type="button" data-mode="runner">🚆 Comboio</button>
+                </div>
+                <p id="menu-subtitle" class="subtitle">Ajuda o Leo a encontrar 15 ossos num jardim ao fim da tarde antes que o tempo acabe! Cuidado com os robôs patrulha.</p>
                 <div class="controls-box">
                     <p><strong>Controlos:</strong></p>
-                    <ul>
+                    <ul id="menu-controls-list">
                         <li><kbd>WASD</kbd> / <kbd>Setas</kbd> — Mover</li>
                         <li><kbd>Shift</kbd> — Correr</li>
                         <li><kbd>Espaço</kbd> — Pausar / Continuar</li>
@@ -81,6 +85,7 @@
                 <div class="btn-row">
                     <button id="btn-resume" class="btn" type="button">Continuar</button>
                     <button id="btn-restart" class="btn btn-secondary" type="button">Reiniciar</button>
+                    <button id="btn-menu-pause" class="btn btn-secondary" type="button">Menu</button>
                 </div>
             </div>
         </div>
@@ -95,7 +100,10 @@
                     <p id="result-time"></p>
                     <p id="best-score" class="best-score-line"></p>
                 </div>
-                <button id="btn-retry" class="btn" type="button">Jogar outra vez</button>
+                <div class="btn-row">
+                    <button id="btn-retry" class="btn" type="button">Jogar outra vez</button>
+                    <button id="btn-menu-result" class="btn btn-secondary" type="button">Menu</button>
+                </div>
             </div>
         </div>
 
