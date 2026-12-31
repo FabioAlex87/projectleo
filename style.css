@@ -199,6 +199,49 @@ h1 {
     box-shadow: 0 4px 14px rgba(230, 126, 34, 0.45);
 }
 
+.newyear-overlay {
+    background: rgba(8, 10, 26, 0.22);
+    backdrop-filter: none;
+    pointer-events: none;
+}
+
+.newyear-banner {
+    pointer-events: auto;
+    background: rgba(14, 16, 40, 0.72);
+    border: 2px solid #ffd43b;
+    border-radius: 1.5rem;
+    padding: 1.8rem 2.2rem;
+    box-shadow: 0 0 40px rgba(255, 212, 59, 0.45);
+    max-width: 560px;
+    width: 92%;
+    animation: popCelebrate 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes popCelebrate {
+    from { opacity: 0; transform: scale(0.8); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.newyear-title {
+    font-size: clamp(2rem, 5.2vw, 3.3rem);
+    margin: 0 0 0.5rem;
+    background: linear-gradient(90deg, #ffd43b, #ff85d0, #70e4ef, #ffd43b);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmerGold 2.4s linear infinite;
+}
+
+@keyframes shimmerGold {
+    to { background-position: 200% center; }
+}
+
+.newyear-sub {
+    margin: 0 0 1rem;
+    font-size: 1.15rem;
+    color: #fff5d6;
+}
+
 .controls-box {
     background: rgba(0, 0, 0, 0.28);
     border-radius: 0.75rem;

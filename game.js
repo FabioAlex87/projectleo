@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createRunnerMode, loadRunnerBestScore, saveRunnerBestScore } from './runner.js';
+import { createFireworksMode } from './fireworks.js';
 
 const CONFIG = {
     arena: { width: 60, depth: 42, margin: 1.4 },
@@ -52,6 +53,8 @@ const mobileControls = document.getElementById('mobile-controls');
 const overlayMenu = document.getElementById('overlay-menu');
 const overlayPaused = document.getElementById('overlay-paused');
 const overlayResult = document.getElementById('overlay-result');
+const overlayNewYear = document.getElementById('overlay-newyear');
+const newyearStats = document.getElementById('newyear-stats');
 const resultTitle = document.getElementById('result-title');
 const resultSubtitle = document.getElementById('result-subtitle');
 const resultScore = document.getElementById('result-score');
@@ -63,6 +66,7 @@ const menuSubtitleEl = document.getElementById('menu-subtitle');
 const menuControlsListEl = document.getElementById('menu-controls-list');
 const modeGardenBtn = document.getElementById('mode-garden');
 const modeRunnerBtn = document.getElementById('mode-runner');
+const modeFireworksBtn = document.getElementById('mode-fireworks');
 
 const btnStart = document.getElementById('btn-start');
 const btnResume = document.getElementById('btn-resume');
@@ -70,6 +74,8 @@ const btnRestart = document.getElementById('btn-restart');
 const btnRetry = document.getElementById('btn-retry');
 const btnMenuPause = document.getElementById('btn-menu-pause');
 const btnMenuResult = document.getElementById('btn-menu-result');
+const btnNewYearReplay = document.getElementById('btn-newyear-replay');
+const btnNewYearMenu = document.getElementById('btn-newyear-menu');
 const btnMute = document.getElementById('btn-mute');
 const btnPause = document.getElementById('btn-pause');
 const joystickEl = document.getElementById('joystick');
@@ -77,9 +83,10 @@ const joystickKnob = document.getElementById('joystick-knob');
 const runBtn = document.getElementById('run-btn');
 
 // --- Game State ---
-let gameState = 'menu'; // 'menu' | 'playing' | 'paused' | 'victory' | 'defeat'
-let selectedMode = 'garden'; // 'garden' | 'runner'
+let gameState = 'menu'; // 'menu' | 'playing' | 'paused' | 'victory' | 'defeat' | 'celebrating'
+let selectedMode = 'garden'; // 'garden' | 'runner' | 'fireworks'
 let runnerMode = null;
+let fireworksMode = null;
 const gardenGroup = new THREE.Group();
 let score = 0;
 let bonesCollected = 0;
@@ -1568,9 +1575,13 @@ function resetGame() {
 }
 
 function selectMode(mode) {
-    selectedMode = mode === 'runner' ? 'runner' : 'garden';
+    if (mode === 'runner') selectedMode = 'runner';
+    else if (mode === 'fireworks') selectedMode = 'fireworks';
+    else selectedMode = 'garden';
+
     modeGardenBtn.classList.toggle('active', selectedMode === 'garden');
     modeRunnerBtn.classList.toggle('active', selectedMode === 'runner');
+    modeFireworksBtn.classList.toggle('active', selectedMode === 'fireworks');
 
     if (selectedMode === 'runner') {
         menuSubtitleEl.textContent = 'Corre pelos carris ao pôr do sol! Salta por cima de carruagens em movimento, desvia-te dos comboios e apanha ossos!';
@@ -1579,6 +1590,13 @@ function selectMode(mode) {
             '<li><kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Espaço</kbd> — Saltar (sobe às carruagens!)</li>',
             '<li><kbd>S</kbd>/<kbd>↓</kbd> — Baixar / Descer rápido</li>',
             '<li><strong>Telemóvel</strong> — Desliza (swipe) em qualquer direção</li>'
+        ].join('');
+    } else if (selectedMode === 'fireworks') {
+        menuSubtitleEl.textContent = 'Lança foguetes com a camisola do unicórnio 🦄 e meias cor-de-rosa! Acerta em 15 alvos de frango com caril para o grande final de Ano Novo 2027!';
+        menuControlsListEl.innerHTML = [
+            '<li><kbd>A</kbd>/<kbd>D</kbd> ou <kbd>←</kbd>/<kbd>→</kbd> — Mover para os lados</li>',
+            '<li><kbd>Espaço</kbd> / <kbd>W</kbd> / <kbd>↑</kbd> ou <strong>Clicar</strong> — Lançar foguete</li>',
+            '<li><strong>Telemóvel</strong> — Toca ou arrasta para apontar e disparar</li>'
         ].join('');
     } else {
         menuSubtitleEl.textContent = 'Ajuda o Leo a encontrar 15 ossos num jardim ao fim da tarde antes que o tempo acabe! Cuidado com os robôs patrulha.';
@@ -1590,6 +1608,16 @@ function selectMode(mode) {
         ].join('');
     }
     updateMenuBestScore();
+}
+
+function updateFireworksHUD(state) {
+    scoreInfo.textContent = `Pontos: ${state.score}`;
+    bonesInfo.textContent = `Frango c/ Caril: ${state.hits}/${state.goal}`;
+    timerInfo.textContent = `Foguetes: ${state.shots}`;
+    timerInfo.classList.remove('warning');
+    livesDisplay.textContent = '🦄 🎆';
+    comboDisplay.textContent = state.celebrating ? 'Feliz 2027!' : 'Ano Novo 2027';
+    comboDisplay.classList.toggle('active', state.celebrating);
 }
 
 function updateRunnerHUD(state) {
@@ -1611,18 +1639,31 @@ function startGame() {
     overlayMenu.classList.add('hidden');
     overlayPaused.classList.add('hidden');
     overlayResult.classList.add('hidden');
+    overlayNewYear.classList.add('hidden');
     toastEl.classList.add('hidden');
     hud.classList.remove('hidden');
 
     if (selectedMode === 'runner') {
         clearDynamicEntities();
         gardenGroup.visible = false;
+        entities.leo.visible = true;
+        if (fireworksMode) fireworksMode.stop();
         mobileControls.classList.add('hidden');
         staminaWrapper.classList.add('hidden');
         if (runnerMode) runnerMode.start();
+    } else if (selectedMode === 'fireworks') {
+        clearDynamicEntities();
+        gardenGroup.visible = false;
+        entities.leo.visible = false;
+        if (runnerMode) runnerMode.stop();
+        mobileControls.classList.add('hidden');
+        staminaWrapper.classList.add('hidden');
+        if (fireworksMode) fireworksMode.start();
     } else {
         if (runnerMode) runnerMode.stop();
+        if (fireworksMode) fireworksMode.stop();
         gardenGroup.visible = true;
+        entities.leo.visible = true;
         staminaWrapper.classList.remove('hidden');
         resetGame();
         mobileControls.classList.remove('hidden');
@@ -1635,6 +1676,7 @@ function startGame() {
 function returnToMenu() {
     gameState = 'menu';
     if (runnerMode) runnerMode.stop();
+    if (fireworksMode) fireworksMode.stop();
     clearDynamicEntities();
     gardenGroup.visible = true;
     staminaWrapper.classList.remove('hidden');
@@ -1642,6 +1684,7 @@ function returnToMenu() {
     mobileControls.classList.add('hidden');
     overlayPaused.classList.add('hidden');
     overlayResult.classList.add('hidden');
+    overlayNewYear.classList.add('hidden');
     toastEl.classList.add('hidden');
     entities.leo.position.set(0, 0, 5);
     entities.leo.rotation.set(0, 0.25, 0);
@@ -1976,9 +2019,12 @@ btnRestart.addEventListener('click', startGame);
 btnRetry.addEventListener('click', startGame);
 btnMenuPause.addEventListener('click', returnToMenu);
 btnMenuResult.addEventListener('click', returnToMenu);
+btnNewYearReplay.addEventListener('click', startGame);
+btnNewYearMenu.addEventListener('click', returnToMenu);
 btnPause.addEventListener('click', togglePause);
 modeGardenBtn.addEventListener('click', () => selectMode('garden'));
 modeRunnerBtn.addEventListener('click', () => selectMode('runner'));
+modeFireworksBtn.addEventListener('click', () => selectMode('fireworks'));
 
 btnMute.addEventListener('click', () => {
     isMuted = !isMuted;
@@ -1992,6 +2038,13 @@ window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
 
     if (e.repeat) return;
+
+    if (gameState === 'playing' && selectedMode === 'fireworks' && fireworksMode) {
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') fireworksMode.launchRocket();
+        else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+        else if (e.code === 'KeyR') startGame();
+        return;
+    }
 
     if (gameState === 'playing' && selectedMode === 'runner' && runnerMode) {
         if (e.code === 'ArrowLeft' || e.code === 'KeyA') runnerMode.moveLeft();
@@ -2010,6 +2063,22 @@ window.addEventListener('keydown', (e) => {
     } else if (e.code === 'Enter' && gameState === 'menu') {
         startGame();
     }
+});
+
+// Pointer aim & launch for Fireworks mode (works on desktop click & mobile tap/drag!)
+window.addEventListener('pointerdown', (e) => {
+    if (gameState !== 'playing' || selectedMode !== 'fireworks' || !fireworksMode) return;
+    if (e.target.closest('button')) return;
+    const normX = (e.clientX / window.innerWidth) * 2 - 1;
+    fireworksMode.setTargetPlayerX(normX);
+    fireworksMode.launchRocket(normX * 9.5);
+});
+
+window.addEventListener('pointermove', (e) => {
+    if (gameState !== 'playing' || selectedMode !== 'fireworks' || !fireworksMode) return;
+    if (e.buttons === 0 && e.pointerType === 'mouse') return;
+    const normX = (e.clientX / window.innerWidth) * 2 - 1;
+    fireworksMode.setTargetPlayerX(normX);
 });
 
 // Touch swipe gestures for Runner mode (Subway Surfers feel on Android/iOS!)
@@ -2149,6 +2218,19 @@ runnerMode = createRunnerMode({
     playDefeatSound,
     showToast
 });
+fireworksMode = createFireworksMode({
+    THREE,
+    scene,
+    camera,
+    playTone,
+    showToast,
+    onComplete: ({ hits, shots }) => {
+        gameState = 'celebrating';
+        playVictorySound();
+        newyearStats.textContent = `${hits} alvos de frango com caril acertados em ${shots} foguetes! 🦄`;
+        overlayNewYear.classList.remove('hidden');
+    }
+});
 updateMenuBestScore();
 
 // --- Main Loop ---
@@ -2165,7 +2247,13 @@ function animate() {
         if (toastTimer <= 0) toastEl.classList.add('hidden');
     }
 
-    if (gameState === 'playing') {
+    if (gameState === 'playing' || gameState === 'celebrating') {
+        if (selectedMode === 'fireworks') {
+            const state = fireworksMode.update(delta, keys);
+            updateFireworksHUD(state);
+            renderer.render(scene, camera);
+            return;
+        }
         if (selectedMode === 'runner') {
             const state = runnerMode.update(delta);
             updateParticles(delta);
