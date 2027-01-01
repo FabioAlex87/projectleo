@@ -448,26 +448,28 @@ export function createFireworksMode(deps) {
         const headGroup = new THREE.Group();
         headGroup.position.set(0, 3.85, 0.08);
 
-        const skull = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 20), skinMat);
-        skull.scale.set(0.95, 1.12, 0.96);
+        // Position skull strictly behind the face plane so it can never cover the photo
+        const skull = new THREE.Mesh(new THREE.SphereGeometry(0.6, 24, 20), skinMat);
+        skull.scale.set(0.92, 1.08, 0.72);
+        skull.position.set(0, 0, -0.14);
         headGroup.add(skull);
 
         // Ears
         const earGeo = new THREE.SphereGeometry(0.15, 10, 10);
         const lEar = new THREE.Mesh(earGeo, skinMat);
-        lEar.position.set(-0.58, -0.05, -0.04);
+        lEar.position.set(-0.56, -0.05, -0.04);
         lEar.scale.set(0.55, 1.1, 0.7);
         const rEar = lEar.clone();
-        rEar.position.x = 0.58;
+        rEar.position.x = 0.56;
         headGroup.add(lEar, rEar);
 
-        // Photo face disc mapped cleanly on the front of the head (clearly in front of skull!)
+        // Photo face disc clearly in front of the skull sphere
         const facePlate = new THREE.Mesh(
-            new THREE.CircleGeometry(0.57, 32),
-            new THREE.MeshBasicMaterial({ map: faceTex })
+            new THREE.CircleGeometry(0.58, 32),
+            new THREE.MeshBasicMaterial({ map: faceTex, side: THREE.DoubleSide })
         );
-        facePlate.scale.set(0.95, 1.1, 1);
-        facePlate.position.set(0, 0.0, 0.625);
+        facePlate.scale.set(0.96, 1.12, 1);
+        facePlate.position.set(0, 0.0, 0.34);
         headGroup.add(facePlate);
 
         hero.add(headGroup);
@@ -553,7 +555,7 @@ export function createFireworksMode(deps) {
         const rows = [5.6, 7.2, 8.8, 10.2];
         const y = rows[rowIdx % rows.length];
         const dir = Math.random() < 0.5 ? 1 : -1;
-        const startX = -dir * (11.5 + Math.random() * 3.5);
+        const startX = -dir * (8.8 + Math.random() * 1.4);
         targetGroup.position.set(startX, y, 1.2);
         group.add(targetGroup);
 
@@ -665,14 +667,23 @@ export function createFireworksMode(deps) {
             hero.userData.launcherPivot.position.y = THREE.MathUtils.lerp(hero.userData.launcherPivot.position.y, 2.75, Math.min(1, delta * 12));
         }
 
-        // Move curry chicken targets
+        // Move curry chicken targets (clamped inside bounds so none can ever get trapped off-screen)
         targets.forEach((tgt) => {
             tgt.mesh.position.x += tgt.dir * tgt.speed * delta;
             tgt.mesh.position.y = tgt.baseY + Math.sin(t * 1.5 + tgt.phase) * 0.25;
-            if (Math.abs(tgt.mesh.position.x) > 13.5) {
-                tgt.dir *= -1;
+            if (tgt.mesh.position.x > 10.5) {
+                tgt.mesh.position.x = 10.5;
+                tgt.dir = -1;
+            } else if (tgt.mesh.position.x < -10.5) {
+                tgt.mesh.position.x = -10.5;
+                tgt.dir = 1;
             }
         });
+
+        // Safety refill: never run out of curry chicken targets before reaching 15 hits
+        if (!celebrating && hits < GOAL_HITS && targets.length < 4) {
+            spawnTarget(targets.length);
+        }
 
         // Update rockets & hit detection
         for (let i = rockets.length - 1; i >= 0; i--) {
