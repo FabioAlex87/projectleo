@@ -1,4 +1,4 @@
-const GOAL_HITS = 15;
+const GOAL_HITS = 5;
 const PLAY_HALF_WIDTH = 9.2;
 const TARGET_MIN_Y = 6.4;
 const TARGET_MAX_Y = 12.6;

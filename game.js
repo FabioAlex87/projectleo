@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createRunnerMode, loadRunnerBestScore, saveRunnerBestScore } from './runner.js';
-import { createFireworksMode } from './fireworks.js?v=3';
+import { createFireworksMode } from './fireworks.js?v=4';
 
 const CONFIG = {
     arena: { width: 60, depth: 42, margin: 1.4 },
@@ -1592,7 +1592,7 @@ function selectMode(mode) {
             '<li><strong>Telemóvel</strong> — Desliza (swipe) em qualquer direção</li>'
         ].join('');
     } else if (selectedMode === 'fireworks') {
-        menuSubtitleEl.textContent = 'Lança foguetes com a camisola do unicórnio 🦄 e meias cor-de-rosa! Acerta em 15 alvos de frango com caril para o grande final de Ano Novo 2027!';
+        menuSubtitleEl.textContent = 'Lança foguetes com a camisola do unicórnio 🦄 e meias cor-de-rosa! Acerta em 5 alvos de frango com caril para o grande final de Ano Novo 2027! 🍾';
         menuControlsListEl.innerHTML = [
             '<li><kbd>A</kbd>/<kbd>D</kbd> ou <kbd>←</kbd>/<kbd>→</kbd> — Mover para os lados</li>',
             '<li><kbd>Espaço</kbd> / <kbd>W</kbd> / <kbd>↑</kbd> ou <strong>Clicar</strong> — Lançar foguete</li>',
