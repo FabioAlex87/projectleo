@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createRunnerMode, loadRunnerBestScore, saveRunnerBestScore } from './runner.js';
-import { createFireworksMode } from './fireworks.js?v=2';
+import { createFireworksMode } from './fireworks.js?v=3';
 
 const CONFIG = {
     arena: { width: 60, depth: 42, margin: 1.4 },

@@ -537,6 +537,13 @@ export function createFireworksMode(deps) {
         }
     }
 
+    function getVisibleHalfWidth() {
+        const dist = 16.8 - 1.2;
+        const vFov = THREE.MathUtils.degToRad(camera.fov);
+        const halfH = Math.tan(vFov / 2) * dist;
+        return Math.max(2.6, Math.min(10.5, halfH * camera.aspect * 0.82));
+    }
+
     function spawnTarget(rowIdx) {
         const targetGroup = new THREE.Group();
         const disc = new THREE.Mesh(
@@ -555,7 +562,8 @@ export function createFireworksMode(deps) {
         const rows = [5.6, 7.2, 8.8, 10.2];
         const y = rows[rowIdx % rows.length];
         const dir = Math.random() < 0.5 ? 1 : -1;
-        const startX = -dir * (8.8 + Math.random() * 1.4);
+        const bound = getVisibleHalfWidth();
+        const startX = (Math.random() * 2 - 1) * bound * 0.85;
         targetGroup.position.set(startX, y, 1.2);
         group.add(targetGroup);
 
@@ -564,7 +572,7 @@ export function createFireworksMode(deps) {
             rowIdx,
             dir,
             baseY: y,
-            speed: 3.2 + (rowIdx % 3) * 1.1 + Math.random() * 1.2,
+            speed: (bound < 5 ? 2.1 : 3.2) + (rowIdx % 3) * 0.85 + Math.random() * 0.9,
             phase: Math.random() * Math.PI * 2
         });
     }
@@ -640,7 +648,8 @@ export function createFireworksMode(deps) {
 
     function setTargetPlayerX(normX) {
         if (!active) return;
-        playerX = THREE.MathUtils.clamp(normX * PLAY_HALF_WIDTH, -PLAY_HALF_WIDTH, PLAY_HALF_WIDTH);
+        const limit = Math.min(PLAY_HALF_WIDTH, getVisibleHalfWidth() * 0.88);
+        playerX = THREE.MathUtils.clamp(normX * limit, -limit, limit);
     }
 
     function update(delta, keys) {
@@ -648,11 +657,13 @@ export function createFireworksMode(deps) {
 
         if (fireCooldown > 0) fireCooldown -= delta;
 
-        // Horizontal movement
+        // Horizontal movement kept inside visible screen width
+        const visibleBound = getVisibleHalfWidth();
+        const playerLimit = Math.min(PLAY_HALF_WIDTH, visibleBound * 0.88);
         let move = 0;
         if (keys['KeyA'] || keys['ArrowLeft']) move -= 1;
         if (keys['KeyD'] || keys['ArrowRight']) move += 1;
-        playerX = THREE.MathUtils.clamp(playerX + move * PLAYER_SPEED * delta, -PLAY_HALF_WIDTH, PLAY_HALF_WIDTH);
+        playerX = THREE.MathUtils.clamp(playerX + move * PLAYER_SPEED * delta, -playerLimit, playerLimit);
         hero.position.x = THREE.MathUtils.lerp(hero.position.x, playerX, Math.min(1, delta * 14));
         heroLight.position.x = hero.position.x;
 
@@ -667,15 +678,15 @@ export function createFireworksMode(deps) {
             hero.userData.launcherPivot.position.y = THREE.MathUtils.lerp(hero.userData.launcherPivot.position.y, 2.75, Math.min(1, delta * 12));
         }
 
-        // Move curry chicken targets (clamped inside bounds so none can ever get trapped off-screen)
+        // Move curry chicken targets strictly inside visible viewport bounds
         targets.forEach((tgt) => {
             tgt.mesh.position.x += tgt.dir * tgt.speed * delta;
             tgt.mesh.position.y = tgt.baseY + Math.sin(t * 1.5 + tgt.phase) * 0.25;
-            if (tgt.mesh.position.x > 10.5) {
-                tgt.mesh.position.x = 10.5;
+            if (tgt.mesh.position.x > visibleBound) {
+                tgt.mesh.position.x = visibleBound;
                 tgt.dir = -1;
-            } else if (tgt.mesh.position.x < -10.5) {
-                tgt.mesh.position.x = -10.5;
+            } else if (tgt.mesh.position.x < -visibleBound) {
+                tgt.mesh.position.x = -visibleBound;
                 tgt.dir = 1;
             }
         });
